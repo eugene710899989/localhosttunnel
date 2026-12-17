@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "local-http-tunnel"
+version = "0.1.0"
+description = "Expose a local HTTP service through an expiring Cloudflare Quick Tunnel"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["httpx>=0.28,<0.29", "uvicorn>=0.46,<0.47"]
+
+[project.scripts]
+local-tunnel = "local_tunnel.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["local_tunnel*"]
+
+[project.urls]
+Repository = "https://github.com/eugene710899989/publish-service"

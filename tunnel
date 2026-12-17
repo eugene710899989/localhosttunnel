@@ -1,0 +1,5 @@
+#!/bin/sh
+# 从任意工作目录启动，依赖和状态保存在组件目录内。
+set -eu
+component_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+exec uv run --project "$component_dir" --directory "$component_dir" python -m local_tunnel "$@"
