@@ -46,9 +46,14 @@ cd publish-service
 
 ```bash
 ./tunnel create --port 3000 --ttl 12h --path /search-mcp-bench
+./tunnel list
 ./tunnel status --port 3000
 ./tunnel stop --port 3000
 ```
+
+`list` 按端口列出域名、剩余有效期、path 和 status（`active`、`starting`、`stopped`、`expired`）。已关闭或已到期的记录仍会显示，剩余有效期为 `0s`；同端口重新创建时覆盖旧记录，不累积历史。
+
+运行 `./tunnel stop` 可从运行中的列表输入端口选择关闭，直接回车取消；也可用 `./tunnel stop --port 3000` 直接关闭指定端口。
 
 该路径必须已在本地服务中存在。例如：
 
@@ -64,14 +69,15 @@ http://127.0.0.1:3000/search-mcp-bench/mcp?x=1
 
 ```bash
 ./tunnel create --port PORT [--ttl DURATION] [--path PREFIX] [--state-dir DIRECTORY]
+./tunnel list [--state-dir DIRECTORY]
 ./tunnel status --port PORT [--state-dir DIRECTORY]
-./tunnel stop --port PORT [--state-dir DIRECTORY]
+./tunnel stop [--port PORT] [--state-dir DIRECTORY]
 ./tunnel --help
 ```
 
 | 参数 | 默认值 | 说明 |
 | --- | --- | --- |
-| `--port` | 必填 | 本地 HTTP 服务端口，范围 1～65535 |
+| `--port` | 视命令而定 | 本地 HTTP 服务端口，范围 1～65535；`create`、`status` 必填，`stop` 可交互选择，`list` 无需指定 |
 | `--ttl` | `3d` | 正整数加 `s`、`m`、`h`、`d`，例如 `30m`、`72h`；仅创建时生效 |
 | `--path` | `/` | 允许访问的路径前缀；转发时路径不变 |
 | `--state-dir` | 见下文 | 状态和日志目录，同一目录标识同一个 tunnel 实例 |
@@ -81,6 +87,8 @@ http://127.0.0.1:3000/search-mcp-bench/mcp?x=1
 使用 `./tunnel` 时，依赖安装在 `<仓库>/.venv/`，状态保存在 `<仓库>/.local-tunnel/<端口>/`，与调用时所在目录无关。每个状态目录包含 `tunnel.json`、`tunnel.log`、`tunnel.lock`。
 
 如指定 `--state-dir`，创建、查询、停止必须使用同一目录。移动或删除源码目录、状态目录前，请先停止运行中的 tunnel。
+
+`list` 默认扫描 `.local-tunnel/` 下的端口状态目录；指定 `--state-dir` 时只显示该独立目录中的记录，交互式 `stop` 也使用同一范围。
 
 ## 安装为命令或组件
 

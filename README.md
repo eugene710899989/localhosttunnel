@@ -46,9 +46,14 @@ Use a custom lifetime and expose an existing local path:
 
 ```bash
 ./tunnel create --port 3000 --ttl 12h --path /search-mcp-bench
+./tunnel list
 ./tunnel status --port 3000
 ./tunnel stop --port 3000
 ```
+
+`list` shows each port's hostname, remaining lifetime, path, and status (`active`, `starting`, `stopped`, or `expired`), sorted by port. Stopped and expired records remain visible with `0s` remaining. Recreating a tunnel for the same port replaces its previous record rather than accumulating history.
+
+Run `./tunnel stop` to select a running tunnel by entering its port, or press Enter to cancel. Use `./tunnel stop --port 3000` to stop a specific port directly.
 
 The local route must already exist. For example:
 
@@ -64,14 +69,15 @@ The prefix is retained. `/search-mcp-bench` and its descendants are allowed; `/`
 
 ```bash
 ./tunnel create --port PORT [--ttl DURATION] [--path PREFIX] [--state-dir DIRECTORY]
+./tunnel list [--state-dir DIRECTORY]
 ./tunnel status --port PORT [--state-dir DIRECTORY]
-./tunnel stop --port PORT [--state-dir DIRECTORY]
+./tunnel stop [--port PORT] [--state-dir DIRECTORY]
 ./tunnel --help
 ```
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `--port` | Required | Local HTTP service port, from 1 to 65535 |
+| `--port` | Depends on command | Local HTTP service port, from 1 to 65535; required for `create` and `status`, optional for interactive `stop`, omitted for `list` |
 | `--ttl` | `3d` | Positive integer followed by `s`, `m`, `h`, or `d`, such as `30m` or `72h`; applied only by `create` |
 | `--path` | `/` | Allowed path prefix; paths are forwarded unchanged |
 | `--state-dir` | See below | State and log directory identifying one tunnel instance |
@@ -81,6 +87,8 @@ The prefix is retained. `/search-mcp-bench` and its descendants are allowed; `/`
 The launcher stores dependencies in `<repository>/.venv/` and tunnel state in `<repository>/.local-tunnel/<port>/`, regardless of the caller's working directory. Each state directory contains `tunnel.json`, `tunnel.log`, and `tunnel.lock`.
 
 Use the same `--state-dir` with all commands when overriding it. Stop active tunnels before moving or deleting their source or state directories.
+
+`list` scans the port state directories under `.local-tunnel/` by default. With `--state-dir`, it shows only the record in that individual directory. Interactive `stop` uses the same scope.
 
 ## Install as a command or library
 

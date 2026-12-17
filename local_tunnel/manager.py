@@ -67,6 +67,21 @@ class Tunnel:
             state["status"] = "stopped"
         return state
 
+    @classmethod
+    def list(cls, state_dir=None) -> list[dict]:
+        if state_dir is not None:
+            files = [Path(state_dir) / "tunnel.json"]
+        else:
+            files = (Path.cwd() / ".local-tunnel").glob("*/tunnel.json")
+        states = []
+        for state_file in files:
+            try:
+                state = json.loads(state_file.read_text(encoding="utf-8"))
+            except FileNotFoundError:
+                continue
+            states.append(cls(state["port"], state_dir=state_file.parent).status())
+        return sorted(states, key=lambda state: state["port"])
+
     def _stop(self) -> None:
         state = self.read()
         if not state:
@@ -202,3 +217,23 @@ def display(state: dict) -> None:
         if field in output:
             output[field] = datetime.fromtimestamp(output[field], timezone.utc).astimezone().isoformat(timespec="seconds")
     print(json.dumps(output, ensure_ascii=False, indent=2))
+
+
+def display_list(states: list[dict]) -> None:
+    if not states:
+        print("暂无转发记录")
+        return
+    rows = [("PORT", "DOMAIN", "REMAINING", "PATH", "STATUS")]
+    now = time.time()
+    for state in states:
+        remaining = max(0, int(state.get("expires_at", now) - now)) if state["status"] == "active" else 0
+        parts = []
+        for seconds, unit in ((86400, "d"), (3600, "h"), (60, "m"), (1, "s")):
+            value, remaining = divmod(remaining, seconds)
+            if value:
+                parts.append(f"{value}{unit}")
+        rows.append((str(state["port"]), state.get("host", "-"), " ".join(parts) or "0s",
+                     state["path"], state["status"]))
+    widths = [max(len(row[column]) for row in rows) for column in range(len(rows[0]))]
+    for row in rows:
+        print("  ".join(value.ljust(width) for value, width in zip(row, widths)).rstrip())
